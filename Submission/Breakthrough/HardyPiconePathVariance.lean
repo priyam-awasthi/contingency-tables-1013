@@ -59,6 +59,7 @@ lemma cos_ge_one_sub_sq_div_two {x : ℝ} (hx : 0 ≤ x) : 1 - x ^ 2 / 2 ≤ Rea
         linarith [Real.sin_le (le_of_lt ht)])
   have h0 : g 0 ≤ g x := hmono (Set.mem_Ici.mpr le_rfl) hx hx
   have hg0 : g 0 = 0 := by simp [g]
+  dsimp only [g] at h0 hg0
   linarith
 
 lemma sin_ge_sub_cube_div_six {x : ℝ} (hx : 0 ≤ x) : x - x ^ 3 / 6 ≤ Real.sin x := by
@@ -71,7 +72,7 @@ lemma sin_ge_sub_cube_div_six {x : ℝ} (hx : 0 ≤ x) : x - x ^ 3 / 6 ≤ Real.
         simpa using (hasDerivAt_pow 3 t)
       have hsub := (hasDerivAt_id t).sub (hp.div_const 6)
       convert hsub using 1
-      · funext s; ring
+      · funext s; simp only [Pi.sub_apply, id_eq]; ring
       · ring
     exact h1.sub h2
   have hdiff : Differentiable ℝ f := fun t => (hderiv t).differentiableAt
@@ -83,6 +84,7 @@ lemma sin_ge_sub_cube_div_six {x : ℝ} (hx : 0 ≤ x) : x - x ^ 3 / 6 ≤ Real.
         linarith [cos_ge_one_sub_sq_div_two (le_of_lt ht)])
   have h0 : f 0 ≤ f x := hmono (Set.mem_Ici.mpr le_rfl) hx hx
   have hf0 : f 0 = 0 := by simp [f]
+  dsimp only [f] at h0 hf0
   linarith
 
 /-- For all `N ≥ 3`, `1 / sin^2(π / N) ≤ N^2 / π^2 + 1 / 2`. -/
@@ -126,7 +128,6 @@ lemma inv_sin_sq_le_pi_add_half (N : ℕ) (hN : 3 ≤ N) :
     have hrewrite : 1 / t + 1 / 2 = (1 + t / 2) / t := by
       have ht_ne : t ≠ 0 := ne_of_gt (sq_pos_of_pos hx_pos)
       field_simp [ht_ne]
-      ring
     rw [hrewrite, div_le_div_iff₀ hden_pos (sq_pos_of_pos hx_pos)]
     have := mul_le_mul_of_nonneg_right hpoly (sq_pos_of_pos hx_pos).le
     linarith
@@ -323,6 +324,7 @@ lemma picone_edge_ratio_ge (z : ℕ → ℝ) (M : ℕ) (hM : 2 ≤ M)
         have hbound : w (j - 1) / w j ≤ 1 / a := by
           rw [hwj_eq]
           have hwm : w (j - 1) ≤ z j := by
+            dsimp [w]
             have := min_le_right (z (j - 1)) (z (j - 1 + 1))
             rwa [show j - 1 + 1 = j by omega] at this
           dsimp [a]
@@ -398,16 +400,20 @@ theorem discrete_hardy_picone (z u : ℕ → ℝ) (M : ℕ) (hM : 2 ≤ M)
       · -- Right boundary k = M
         have hk_eq : k = M := by omega
         subst k
-        simp only [if_pos hk0, if_neg hkl, ub, zero_add, g, show ¬ M < M by omega,
+        have hMnot : ¬ M < M := Nat.lt_irrefl M
+        have hgM : g M = 0 := by dsimp [g]; exact if_neg hMnot
+        simp only [if_pos hk0, if_neg hkl, ub, hMnot, ↓reduceIte, zero_add, hgM,
           sub_zero, zero_sub, neg_sq]
         have hga_ne : g (M - 1) ≠ 0 := ne_of_gt (hg_pos (M - 1) (by omega))
         field_simp [hga_ne, ne_of_gt hzk]
+        exact le_rfl
     · -- Left boundary k = 0
       have hk_eq : k = 0 := by omega
       subst hk_eq
       simp only [if_neg hk0, if_pos (show 0 < M by omega), ub, add_zero, sub_zero]
       have hg0_ne : g 0 ≠ 0 := ne_of_gt (hg_pos 0 (by omega))
-      field_simp [hg0_ne, ne_of_gt hzk]; ring
+      field_simp [hg0_ne, ne_of_gt hzk]
+      exact le_rfl
   -- Sum vertex bounds and regroup by edge index j ∈ range M
   have hsum_regroup :
       (∑ k ∈ Finset.range (M + 1),
@@ -430,10 +436,10 @@ theorem discrete_hardy_picone (z u : ℕ → ℝ) (M : ℕ) (hM : 2 ≤ M)
       apply Finset.sum_congr rfl; intro j _
       rw [if_pos (Nat.succ_pos j), Nat.add_sub_cancel]
       have hg_eq : g (j + 1) = if j + 1 < M then g (j + 1) else 0 := by
-        split_ifs with h
+        split_ifs with hh
         · rfl
-        · dsimp [g]; rw [if_neg h]
-      rw [hg_eq]
+        · dsimp [g]; exact if_neg hh
+      congr 1; congr 1; congr 1; exact hg_eq
     rw [hA, hB, ← Finset.sum_add_distrib]
     apply Finset.sum_congr rfl
     intro j hj
@@ -504,7 +510,7 @@ theorem hardy_picone_path_variance_pos (z H : ℕ → ℝ) (M : ℕ) (hM : 2 ≤
     · have hk_eq : k = 0 := by omega
       subst hk_eq
       simp only [ub, if_pos (show 0 < M by omega), if_neg hk0, sub_zero, u,
-        Finset.sum_range_one]
+        zero_add, Finset.sum_range_one]
   set V : ℝ := variance (fun j : Fin (M + 1) => z j.val) (fun j => H j.val)
   set E : ℝ := pathEnergy z H M
   have hV_eq : V = ∑ k ∈ Finset.range (M + 1), z k * (h k) ^ 2 := by
@@ -543,8 +549,7 @@ theorem hardy_picone_path_variance_pos (z H : ℕ → ℝ) (M : ℕ) (hM : 2 ≤
       apply Finset.sum_congr rfl; intro j hj
       rw [if_pos (Finset.mem_range.mp hj)]; ring
     rw [h1, h2, ← Finset.sum_sub_distrib]
-    apply Finset.sum_congr rfl; intro j _
-    dsimp [h]; ring
+    exact Finset.sum_congr rfl fun j _ => by dsimp only [h]; ring
   -- Cauchy–Schwarz
   have hcs : V ≤ Real.sqrt (∑ j ∈ Finset.range M, (u j) ^ 2 / w j) * Real.sqrt E := by
     have hw_pos : ∀ j ∈ Finset.range M, 0 < w j := fun j hj =>
@@ -694,7 +699,12 @@ theorem logConcave_path_variance_pi_bound (z H : ℕ → ℝ) (U : ℕ) (hU : 2 
       exact hsum_restrict (fun k => (H k - μ') ^ 2)
     have hen_le : pathEnergy z' H' M ≤ pathEnergy z H U := by
       unfold pathEnergy
-      rw [← Finset.sum_image (f := fun j => min (z j) (z (j + 1)) * (H j - H (j + 1)) ^ 2)
+      have hterm : (∑ j ∈ Finset.range M, min (z' j) (z' (j + 1)) * (H' j - H' (j + 1)) ^ 2) =
+          ∑ j ∈ Finset.range M, min (z (A + j)) (z (A + j + 1)) * (H (A + j) - H (A + j + 1)) ^ 2 := by
+        apply Finset.sum_congr rfl; intro j _
+        dsimp only [z', H']
+        rw [show A + (j + 1) = A + j + 1 by omega]
+      rw [hterm, ← Finset.sum_image (f := fun j => min (z j) (z (j + 1)) * (H j - H (j + 1)) ^ 2)
         (g := fun i => A + i) (fun _ _ _ _ h => Nat.add_left_cancel h)]
       apply Finset.sum_le_sum_of_subset_of_nonneg
       · intro j hj
@@ -713,7 +723,7 @@ theorem logConcave_path_variance_pi_bound (z H : ℕ → ℝ) (U : ℕ) (hU : 2 
         have hsum_zH : (∑ i : Fin (M + 1), z' i.val * H' i.val) = z' 0 * H' 0 := by
           rw [Fin.sum_univ_eq_sum_range (fun k => z' k * H' k), hM0, Finset.sum_range_one]
         rw [hsum_z, hsum_zH, Fin.sum_univ_eq_sum_range (fun k => z' k * (H' k - z' 0 * H' 0 / z' 0) ^ 2), hM0, Finset.sum_range_one]
-        have hz0 : z' 0 ≠ 0 := ne_of_gt (hz'_pos 0 le_rfl)
+        have hz0 : z' 0 ≠ 0 := ne_of_gt (hz'_pos 0 (Nat.zero_le _))
         field_simp [hz0]; ring
       rw [hv0]; exact mul_nonneg (by linarith) hE_nonneg
     · by_cases hM1 : M = 1
