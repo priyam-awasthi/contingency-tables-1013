@@ -549,9 +549,10 @@ theorem hardy_picone_path_variance_pos (z H : ℕ → ℝ) (M : ℕ) (hM : 2 ≤
       apply Finset.sum_congr rfl; intro j hj
       rw [if_pos (Finset.mem_range.mp hj)]; ring
     rw [h1, h2, ← Finset.sum_sub_distrib]
-    refine Finset.sum_congr (α := ℝ) (β := ℕ) rfl (fun j _ => ?_)
-    dsimp only [h]
-    ring
+    exact Finset.sum_congr (s₁ := Finset.range M) (s₂ := Finset.range M)
+      (f := fun j => u j * h (j + 1) - u j * h j)
+      (g := fun j => u j * (H (j + 1) - H j))
+      rfl (fun j _ => by dsimp only [h]; ring)
   -- Cauchy–Schwarz
   have hcs : V ≤ Real.sqrt (∑ j ∈ Finset.range M, (u j) ^ 2 / w j) * Real.sqrt E := by
     have hw_pos : ∀ j ∈ Finset.range M, 0 < w j := fun j hj =>
