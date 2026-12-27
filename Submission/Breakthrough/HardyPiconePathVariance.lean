@@ -72,7 +72,7 @@ lemma sin_ge_sub_cube_div_six {x : ℝ} (hx : 0 ≤ x) : x - x ^ 3 / 6 ≤ Real.
         simpa using (hasDerivAt_pow 3 t)
       have hsub := (hasDerivAt_id t).sub (hp.div_const 6)
       convert hsub using 1
-      · funext s; simp only [Pi.sub_apply, id_eq]; ring
+      · funext s; simp only [Pi.sub_apply, id_eq]
       · ring
     exact h1.sub h2
   have hdiff : Differentiable ℝ f := fun t => (hderiv t).differentiableAt
@@ -325,8 +325,8 @@ lemma picone_edge_ratio_ge (z : ℕ → ℝ) (M : ℕ) (hM : 2 ≤ M)
           rw [hwj_eq]
           have hwm : w (j - 1) ≤ z j := by
             dsimp [w]
-            have := min_le_right (z (j - 1)) (z (j - 1 + 1))
-            rwa [show j - 1 + 1 = j by omega] at this
+            rw [show j - 1 + 1 = j by omega]
+            exact min_le_right _ _
           dsimp [a]
           rw [one_div_div]
           exact div_le_div_of_nonneg_right hwm hzj1.le
@@ -439,7 +439,7 @@ theorem discrete_hardy_picone (z u : ℕ → ℝ) (M : ℕ) (hM : 2 ≤ M)
         split_ifs with hh
         · rfl
         · dsimp [g]; exact if_neg hh
-      congr 1; congr 1; congr 1; exact hg_eq
+      exact congrArg (fun x => (u j) ^ 2 / g j * ((g j - x) / z (j + 1))) hg_eq
     rw [hA, hB, ← Finset.sum_add_distrib]
     apply Finset.sum_congr rfl
     intro j hj
@@ -549,7 +549,7 @@ theorem hardy_picone_path_variance_pos (z H : ℕ → ℝ) (M : ℕ) (hM : 2 ≤
       apply Finset.sum_congr rfl; intro j hj
       rw [if_pos (Finset.mem_range.mp hj)]; ring
     rw [h1, h2, ← Finset.sum_sub_distrib]
-    exact Finset.sum_congr rfl fun j _ => by dsimp only [h]; ring
+    exact Finset.sum_congr rfl fun j _ => by dsimp only [h]
   -- Cauchy–Schwarz
   have hcs : V ≤ Real.sqrt (∑ j ∈ Finset.range M, (u j) ^ 2 / w j) * Real.sqrt E := by
     have hw_pos : ∀ j ∈ Finset.range M, 0 < w j := fun j hj =>
