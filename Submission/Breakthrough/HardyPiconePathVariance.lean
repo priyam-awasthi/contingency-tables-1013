@@ -57,7 +57,7 @@ lemma cos_ge_one_sub_sq_div_two {x : ℝ} (hx : 0 ≤ x) : 1 - x ^ 2 / 2 ≤ Rea
         rw [(hderiv t).deriv]
         rw [interior_Ici] at ht
         linarith [Real.sin_le (le_of_lt ht)])
-  have h0 : g 0 ≤ g x := hmono (Set.left_mem_Ici) hx hx
+  have h0 : g 0 ≤ g x := hmono (Set.mem_Ici.mpr le_rfl) hx hx
   have hg0 : g 0 = 0 := by simp [g]
   linarith
 
@@ -69,8 +69,10 @@ lemma sin_ge_sub_cube_div_six {x : ℝ} (hx : 0 ≤ x) : x - x ^ 3 / 6 ≤ Real.
     have h2 : HasDerivAt (fun s : ℝ => s - s ^ 3 / 6) (1 - t ^ 2 / 2) t := by
       have hp : HasDerivAt (fun s : ℝ => s ^ 3) (3 * t ^ 2) t := by
         simpa using (hasDerivAt_pow 3 t)
-      have := (hasDerivAt_id t).sub (hp.div_const 6)
-      convert this using 1; ring
+      have hsub := (hasDerivAt_id t).sub (hp.div_const 6)
+      convert hsub using 1
+      · funext s; ring
+      · ring
     exact h1.sub h2
   have hdiff : Differentiable ℝ f := fun t => (hderiv t).differentiableAt
   have hmono : MonotoneOn f (Set.Ici 0) :=
@@ -79,7 +81,7 @@ lemma sin_ge_sub_cube_div_six {x : ℝ} (hx : 0 ≤ x) : x - x ^ 3 / 6 ≤ Real.
         rw [(hderiv t).deriv]
         rw [interior_Ici] at ht
         linarith [cos_ge_one_sub_sq_div_two (le_of_lt ht)])
-  have h0 : f 0 ≤ f x := hmono (Set.left_mem_Ici) hx hx
+  have h0 : f 0 ≤ f x := hmono (Set.mem_Ici.mpr le_rfl) hx hx
   have hf0 : f 0 = 0 := by simp [f]
   linarith
 
@@ -122,7 +124,9 @@ lemma inv_sin_sq_le_pi_add_half (N : ℕ) (hN : 3 ≤ N) :
   have hstep2 : 1 / (t * (1 - t / 6) ^ 2) ≤ 1 / t + 1 / 2 := by
     have hden_pos : 0 < t * (1 - t / 6) ^ 2 := mul_pos (sq_pos_of_pos hx_pos) (sq_pos_of_pos hfac_pos)
     have hrewrite : 1 / t + 1 / 2 = (1 + t / 2) / t := by
-      field_simp [ne_of_gt (sq_pos_of_pos hx_pos)]; ring
+      have ht_ne : t ≠ 0 := ne_of_gt (sq_pos_of_pos hx_pos)
+      field_simp [ht_ne]
+      ring
     rw [hrewrite, div_le_div_iff₀ hden_pos (sq_pos_of_pos hx_pos)]
     have := mul_le_mul_of_nonneg_right hpoly (sq_pos_of_pos hx_pos).le
     linarith
@@ -270,15 +274,11 @@ lemma picone_edge_ratio_ge (z : ℕ → ℝ) (M : ℕ) (hM : 2 ≤ M)
           _ = Real.sqrt b := by
             have hsb := Real.sq_sqrt hb_pos.le
             field_simp [ne_of_gt hsb_pos]
-            rw [← sq]; exact hsb.symm
+            exact hsb.symm
       · have hjlast : j + 1 = M := by omega
         have hgp0 : gp = 0 := by dsimp [gp]; rw [if_neg hjM]
-        have hs0 : Real.sin (((j + 2 : ℕ) : ℝ) * θ) = 0 := by
-          have : ((j + 2 : ℕ) : ℝ) * θ = Real.pi := by
-            dsimp [θ]; rw [show j + 2 = M + 1 by omega]; push_cast
-            exact mul_div_cancel₀ _ (ne_of_gt hM1_pos)
-          rw [this, Real.sin_pi]
-        simp [hgp0, hs0]
+        rw [hgp0, zero_div, mul_zero]
+        exact mul_nonneg hsb_pos.le (div_nonneg (hs_nonneg (j + 2) (by omega)) hsj.le)
     have hq := hquad b hb_pos.le
     rw [hwj_eq, div_self (ne_of_gt hzj)]
     change (Real.sin θ) ^ 2 ≤ 1 * (1 - gm / g j) + b * (1 - gp / g j)
@@ -310,12 +310,8 @@ lemma picone_edge_ratio_ge (z : ℕ → ℝ) (M : ℕ) (hM : 2 ≤ M)
         nlinarith [hzj]
       · have hjlast : j + 1 = M := by omega
         have hgp0 : gp = 0 := by dsimp [gp]; rw [if_neg hjM]
-        have hs0 : Real.sin (((j + 2 : ℕ) : ℝ) * θ) = 0 := by
-          have : ((j + 2 : ℕ) : ℝ) * θ = Real.pi := by
-            dsimp [θ]; rw [show j + 2 = M + 1 by omega]; push_cast
-            exact mul_div_cancel₀ _ (ne_of_gt hM1_pos)
-          rw [this, Real.sin_pi]
-        simp [hgp0, hs0]
+        rw [hgp0, zero_div]
+        exact mul_nonneg hsa_pos.le (div_nonneg (hs_nonneg (j + 2) (by omega)) hsj.le)
     have hleft : a * (gm / g j) ≤ Real.sqrt a * (Real.sin ((j : ℝ) * θ) / Real.sin (((j + 1 : ℕ) : ℝ) * θ)) := by
       by_cases hj0 : 0 < j
       · have hgm_eq : gm = Real.sqrt (w (j - 1)) * Real.sin ((j : ℝ) * θ) := by
@@ -339,7 +335,7 @@ lemma picone_edge_ratio_ge (z : ℕ → ℝ) (M : ℕ) (hM : 2 ≤ M)
           _ = Real.sqrt a := by
             have hsa := Real.sq_sqrt ha_pos.le
             field_simp [ne_of_gt hsa_pos]
-            rw [← sq]; exact hsa.symm
+            exact hsa.symm
       · have hjz : j = 0 := by omega
         subst hjz
         simp [gm]
@@ -401,11 +397,11 @@ theorem discrete_hardy_picone (z u : ℕ → ℝ) (M : ℕ) (hM : 2 ≤ M)
         linarith
       · -- Right boundary k = M
         have hk_eq : k = M := by omega
-        subst hk_eq
-        simp only [if_pos hk0, if_neg hkl, ub, zero_add, g, show ¬ M < M by omega, if_false,
+        subst k
+        simp only [if_pos hk0, if_neg hkl, ub, zero_add, g, show ¬ M < M by omega,
           sub_zero, zero_sub, neg_sq]
         have hga_ne : g (M - 1) ≠ 0 := ne_of_gt (hg_pos (M - 1) (by omega))
-        field_simp [hga_ne, ne_of_gt hzk]; ring
+        field_simp [hga_ne, ne_of_gt hzk]
     · -- Left boundary k = 0
       have hk_eq : k = 0 := by omega
       subst hk_eq
@@ -500,8 +496,8 @@ theorem hardy_picone_path_variance_pos (z H : ℕ → ℝ) (M : ℕ) (hM : 2 ≤
         have hk_eq : k + 1 = (k - 1 + 1) + 1 := by omega
         rw [hk_eq, Finset.sum_range_succ, show k - 1 + 1 = k by omega]; ring
       · have hk_eq : k = M := by omega
-        subst hk_eq
-        simp only [ub, show ¬ M < M by omega, if_false, if_pos hk0, u, zero_sub, neg_neg]
+        subst k
+        simp only [ub, show ¬ M < M by omega, if_neg hkl, if_pos hk0, u, zero_sub, neg_neg]
         have := Finset.sum_range_succ (fun r => z r * h r) M
         rw [show M - 1 + 1 = M by omega]
         linarith
@@ -523,15 +519,16 @@ theorem hardy_picone_path_variance_pos (z H : ℕ → ℝ) (M : ℕ) (hM : 2 ≤
     apply Finset.sum_congr rfl
     intro k hk
     have hzk : z k ≠ 0 := ne_of_gt (hz k (by have := Finset.mem_range.mp hk; omega))
-    rw [hdiff_u k hk]; field_simp [hzk]; ring
+    rw [hdiff_u k hk]; field_simp [hzk]
   -- Abel summation: V = ∑ j ∈ range M, u j * (H (j+1) - H j)
   have habel : V = ∑ j ∈ Finset.range M, u j * (H (j + 1) - H j) := by
     have hstep1 : V = ∑ k ∈ Finset.range (M + 1), h k * ((if 0 < k then u (k - 1) else 0) - ub k) := by
       rw [hV_eq]
       apply Finset.sum_congr rfl
       intro k hk
-      have := hdiff_u k hk
-      linarith
+      have hd := hdiff_u k hk
+      have : (if 0 < k then u (k - 1) else 0) - ub k = z k * h k := by linarith
+      rw [this]; ring
     rw [hstep1]
     simp_rw [mul_sub, Finset.sum_sub_distrib]
     have h1 : (∑ k ∈ Finset.range (M + 1), h k * (if 0 < k then u (k - 1) else 0)) =
@@ -541,7 +538,8 @@ theorem hardy_picone_path_variance_pos (z H : ℕ → ℝ) (M : ℕ) (hM : 2 ≤
       rw [if_pos (Nat.succ_pos j), Nat.add_sub_cancel]; ring
     have h2 : (∑ k ∈ Finset.range (M + 1), h k * ub k) = ∑ j ∈ Finset.range M, u j * h j := by
       rw [Finset.sum_range_succ]
-      simp only [ub, show ¬ M < M by omega, if_false, mul_zero, add_zero]
+      have hMnot : ¬ M < M := Nat.lt_irrefl M
+      simp only [ub, hMnot, ↓reduceIte, mul_zero, add_zero]
       apply Finset.sum_congr rfl; intro j hj
       rw [if_pos (Finset.mem_range.mp hj)]; ring
     rw [h1, h2, ← Finset.sum_sub_distrib]
@@ -709,17 +707,23 @@ theorem logConcave_path_variance_pi_bound (z H : ℕ → ℝ) (U : ℕ) (hU : 2 
     rw [hvar_eq]
     by_cases hM0 : M = 0
     · have hv0 : variance (fun i : Fin (M + 1) => z' i.val) (fun i => H' i.val) = 0 := by
-        subst hM0
         unfold variance mean
-        simp only [Fin.sum_univ_one]
+        have hsum_z : (∑ i : Fin (M + 1), z' i.val) = z' 0 := by
+          rw [Fin.sum_univ_eq_sum_range, hM0, Finset.sum_range_one]
+        have hsum_zH : (∑ i : Fin (M + 1), z' i.val * H' i.val) = z' 0 * H' 0 := by
+          rw [Fin.sum_univ_eq_sum_range (fun k => z' k * H' k), hM0, Finset.sum_range_one]
+        rw [hsum_z, hsum_zH, Fin.sum_univ_eq_sum_range (fun k => z' k * (H' k - z' 0 * H' 0 / z' 0) ^ 2), hM0, Finset.sum_range_one]
         have hz0 : z' 0 ≠ 0 := ne_of_gt (hz'_pos 0 le_rfl)
         field_simp [hz0]; ring
       rw [hv0]; exact mul_nonneg (by linarith) hE_nonneg
     · by_cases hM1 : M = 1
       · have hvar1 : variance (fun i : Fin (M + 1) => z' i.val) (fun i => H' i.val) ≤ pathEnergy z' H' M := by
-          subst hM1
           unfold variance mean pathEnergy
-          simp only [Fin.sum_univ_two, Finset.sum_range_one]
+          have hsum_z : (∑ i : Fin (M + 1), z' i.val) = z' 0 + z' 1 := by
+            rw [Fin.sum_univ_eq_sum_range, hM1, Finset.sum_range_succ, Finset.sum_range_one]
+          have hsum_zH : (∑ i : Fin (M + 1), z' i.val * H' i.val) = z' 0 * H' 0 + z' 1 * H' 1 := by
+            rw [Fin.sum_univ_eq_sum_range (fun k => z' k * H' k), hM1, Finset.sum_range_succ, Finset.sum_range_one]
+          rw [hsum_z, hsum_zH, Fin.sum_univ_eq_sum_range (fun k => z' k * (H' k - (z' 0 * H' 0 + z' 1 * H' 1) / (z' 0 + z' 1)) ^ 2), hM1, Finset.sum_range_succ, Finset.sum_range_one, Finset.sum_range_one]
           have ha : 0 < z' 0 := hz'_pos 0 (by omega)
           have hb : 0 < z' 1 := hz'_pos 1 (by omega)
           have hab : 0 < z' 0 + z' 1 := add_pos ha hb
@@ -745,13 +749,15 @@ theorem logConcave_path_variance_pi_bound (z H : ℕ → ℝ) (U : ℕ) (hU : 2 
           have hM_ge3 : (3 : ℝ) ≤ (M : ℝ) + 1 := by exact_mod_cast (show 3 ≤ M + 1 by omega)
           apply Real.strictMonoOn_sin.monotoneOn
           · constructor
-            · linarith [div_pos Real.pi_pos hU1_pos]
+            · have : 0 < Real.pi / ((U : ℝ) + 1) := div_pos Real.pi_pos hU1_pos
+              linarith [Real.pi_pos]
             · calc
                 Real.pi / ((U : ℝ) + 1) ≤ Real.pi / ((M : ℝ) + 1) :=
                   div_le_div_of_nonneg_left Real.pi_pos.le hM1_pos hM_le_U
                 _ ≤ Real.pi / 2 := div_le_div_of_nonneg_left Real.pi_pos.le (by norm_num) (by linarith)
           · constructor
-            · linarith [div_pos Real.pi_pos hM1_pos]
+            · have : 0 < Real.pi / ((M : ℝ) + 1) := div_pos Real.pi_pos hM1_pos
+              linarith [Real.pi_pos]
             · exact div_le_div_of_nonneg_left Real.pi_pos.le (by norm_num) (by linarith)
           · exact div_le_div_of_nonneg_left Real.pi_pos.le hM1_pos hM_le_U
         have hsinU_pos : 0 < Real.sin (Real.pi / ((U : ℝ) + 1)) :=
