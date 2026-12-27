@@ -1,3 +1,6 @@
+/- December 2026 extension by Priyam Awasthi with Google Antigravity.
+This revision tightens the coefficient from 1288 to 1013.211837 at exponent 17.
+The following author note describes the upstream 1288 submission. -/
 /- Jerry Jiaheng Chen (@CubeJerry) is the primary author of this submission,
 with assistance from Antigravity (Google DeepMind).
 
